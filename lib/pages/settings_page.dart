@@ -1,13 +1,45 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:resepku/providers/theme_provider.dart';
+import 'package:resepku/providers/favorite_provider.dart';
+import 'package:resepku/providers/settings_provider.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
 
+  Future<void> _confirmClearFavorites(BuildContext context, int count) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hapus semua favorit?'),
+        content: Text(
+          'Semua $count resep favorit beserta catatannya akan dihapus permanen.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !context.mounted) return;
+    await context.read<FavoriteProvider>().clear();
+
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Semua favorit telah dihapus')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isDark = context.watch<ThemeProvider>().isDark;
+    final settings = context.watch<SettingsProvider>();
+    final favoriteCount = context.watch<FavoriteProvider>().count;
 
     return Scaffold(
       appBar: AppBar(
@@ -16,15 +48,38 @@ class SettingsPage extends StatelessWidget {
       body: ListView(
         children: [
           SwitchListTile(
-            secondary: Icon(isDark ? Icons.dark_mode : Icons.light_mode),
-            title: const Text('Mode Gelap'),
-            subtitle: const Text('Gunakan tampilan tema gelap'),
-            value: isDark,
-            onChanged: (value) => context.read<ThemeProvider>().toggleTheme(value),
+            secondary: const Icon(Icons.dark_mode_outlined),
+            title: const Text('Mode gelap'),
+            value: settings.isDark,
+            onChanged: settings.setDark,
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.grid_view),
+            title: const Text('Tampilan grid'),
+            subtitle: const Text('Daftar resep ditampilkan dalam dua kolom'),
+            value: settings.isGrid,
+            onChanged: settings.setGrid,
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.delete_sweep_outlined),
+            title: const Text('Hapus semua favorit'),
+            subtitle: Text(
+              favoriteCount == 0
+                  ? 'Belum ada favorit tersimpan'
+                  : '$favoriteCount resep tersimpan',
+            ),
+            enabled: favoriteCount > 0,
+            onTap: () => _confirmClearFavorites(context, favoriteCount),
+          ),
+          const Divider(),
+          const ListTile(
+            leading: Icon(Icons.info_outline),
+            title: Text('Pengaturan tersimpan di HP'),
+            subtitle: Text('Pilihan tetap ada walaupun aplikasi ditutup.'),
           ),
         ],
       ),
     );
   }
 }
-

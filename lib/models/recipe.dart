@@ -46,4 +46,21 @@ class Recipe {
             instructions: List<String>.from(json['instructions'] as List? ?? const []),
         );
     }
+
+    Map<String, dynamic> toJson() {
+      return {
+        'id': id,
+        'name': name,
+        'cuisine': cuisine,
+        'difficulty': difficulty,
+        'prepTimeMinutes': prepTimeMinutes,
+        'cookTimeMinutes': cookTimeMinutes,
+        'servings': servings,
+        'caloriesPerServing': caloriesPerServing,
+        'rating': rating,
+        'image': image,
+        'ingredients': ingredients,
+        'instructions': instructions,
+      };
+    }
 }
